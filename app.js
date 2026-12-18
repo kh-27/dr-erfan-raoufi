@@ -1,27 +1,6 @@
 const $ = s => document.querySelector(s)
 const all = s => [...document.querySelectorAll(s)]
 const motion = matchMedia('(prefers-reduced-motion: reduce)')
-const services = [
-  [
-    ['بیماری‌های حاد عفونی','بررسی علائمی مانند تب، گلودرد، سرفه و سوزش ادرار، معاینه و تصمیم‌گیری درباره آزمایش یا درمان.'],
-    ['مشکلات حاد غیرعفونی','ارزیابی سردرد، حساسیت، دردهای عضلانی و مشکلات گوارشی و ارجاع به متخصص در صورت نیاز.'],
-    ['فشار خون، دیابت و چربی خون','بررسی اندازه‌گیری‌های خانگی و نتایج آزمایش، مرور داروها و تنظیم برنامه پیگیری.'],
-    ['کبد چرب','بررسی آزمایش‌های کبدی، گزارش سونوگرافی و عوامل مرتبط با وزن و قند خون برای برنامه‌ریزی مراقبت‌های بعدی.'],
-    ['چکاپ و پیشگیری','انتخاب بررسی‌های دوره‌ای با توجه به سن، سابقه خانوادگی و وضعیت سلامت شما.']
-  ],
-  [
-    ['بوتاکس','بررسی خطوط حرکتی صورت مانند خطوط اخم و پیشانی و گفت‌وگو درباره هدف تزریق، محدودیت‌ها و عوارض احتمالی.'],
-    ['فیلر صورت','ارزیابی فرم صورت و حجم لب یا گونه و بررسی نوع فیلر، ماندگاری احتمالی و خطرات تزریق.'],
-    ['مزوتراپی','مشاوره درباره تزریق‌های سطحی پوست، ترکیبات مورد استفاده و میزان شواهد موجود برای هدف شما.'],
-    ['فیبرین غنی از پلاکت (PRF)','PRF فرآورده‌ای است که از خون خود فرد تهیه می‌شود. در جلسه مشاوره، کاربرد احتمالی آن برای پوست و محدودیت شواهد بررسی می‌شود.']
-  ],
-  [
-    ['رژیم‌درمانی و مدیریت وزن','بررسی عادت‌های غذایی، سطح فعالیت، سابقه بیماری و هدف شما برای تنظیم برنامه غذایی قابل اجرا.'],
-    ['داروهای تزریقی کاهش وزن','بررسی شرایط تجویز آمپول‌های کاهش وزن، تداخل‌ها و عوارض احتمالی. مصرف این داروها به ارزیابی و پیگیری پزشک در کنار برنامه غذایی و فعالیت بدنی نیاز دارد.'],
-    ['مشاوره درباره فیلر بدن','فیلر بدن روشی برای کاهش وزن نیست. تزریق حجیم برای فرم‌دهی بدن می‌تواند باعث عفونت و آسیب جدی بافتی شود. در مشاوره، خطرات و گزینه‌های جایگزین را بررسی کنید.'],
-    ['محاسبه شاخص توده بدنی','برای محاسبه شاخص توده بدنی، قد و وزن خود را در ابزار همین صفحه وارد کنید.']
-  ]
-]
 const menu=$('#menu'), nav=$('nav'), dialog=$('dialog')
 function toggleMenu(open){
   nav.classList.toggle('open',open)
@@ -33,7 +12,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape') toggleMenu(false)})
 $('#book').onclick=()=>dialog.showModal()
 $('.close').onclick=()=>dialog.close()
 dialog.onclick=e=>{if(e.target===dialog && !dialog.matches(':hover')) dialog.close()}
-$('.profile').replaceWith($('.verify').cloneNode(true))
+$('.profile')?.replaceWith($('.verify').cloneNode(true))
 for(const a of all('.social a')){
   const link=a.cloneNode(true)
   link.textContent=a.getAttribute('aria-label')||'نظام پزشکی'
@@ -45,55 +24,54 @@ for(const a of all('a[href^="https"]')){
   a.target='_blank'
   a.rel='noopener noreferrer'
 }
-const cards=all('[data-service]'), panel=$('#detail')
-cards.forEach((card,i)=>{
-  card.setAttribute('aria-expanded',false)
-  card.setAttribute('aria-controls','detail')
-  card.onclick=()=>{
-    const close=card.getAttribute('aria-expanded')==='true'
-    cards.forEach(c=>c.setAttribute('aria-expanded',false))
-    panel.hidden=close
-    if(close)return
-    card.setAttribute('aria-expanded',true)
-    panel.innerHTML='<h2>'+card.querySelector('span').firstChild.textContent+'</h2>'+
-      services[i].map(([title,desc],n)=>'<details '+(!n?'open':'')+'><summary>'+title+'</summary><p>'+desc+'</p></details>').join('')+
-      (i===2?'<a class="gold" href="#bmi">محاسبه BMI</a>':'<button class="gold">درخواست نوبت</button>')
-    if(i!==2)panel.querySelector('button').onclick=()=>dialog.showModal()
-    panel.focus({preventScroll:true})
-    $(innerWidth<=740?'#detail':'#services').scrollIntoView()
+const sections=all('nav a[href^="#"], aside a').map(link=>[link,$(link.hash)])
+function updateScroll(){
+  const max=document.documentElement.scrollHeight-innerHeight
+  document.documentElement.style.setProperty('--read',scrollY/Math.max(max,1))
+  const active=sections.filter(([,section])=>section.getBoundingClientRect().top<=innerHeight*.42).sort((a,b)=>a[1].offsetTop-b[1].offsetTop).pop()
+  for(const [link] of sections){
+    link.classList.toggle('active',scrollY>=max-2?link.hash==='#contact':link===active?.[0])
   }
-})
-function numeric(value){
-  const n=value.trim().replace(/[۰-۹٠-٩]/g,d=>d.charCodeAt(0)%16).replace(/[٫,]/,'.')
-  return /^\d+(\.\d+)?$/.test(n)?Number(n):NaN
 }
-const form=$('form'), output=$('output')
-form.oninput=()=>output.value=''
-form.onsubmit=e=>{
-  e.preventDefault()
-  const h=numeric(form.elements.height.value),w=numeric(form.elements.weight.value)
-  if(!(h>=50&&h<=280&&w>=10&&w<=650)){
-    output.value='قد را به سانتی‌متر و وزن را به کیلوگرم بررسی کنید.'
-    return
-  }
-  const bmi=w/(h/100)**2
-  output.value='شاخص شما '+bmi.toLocaleString('fa-IR',{maximumFractionDigits:2})+' · '+(bmi<18.5?'کمبود وزن':bmi<25?'محدوده وزن سالم':bmi<30?'اضافه وزن':'چاقی')
-}
-function highlight(){
-  let current=all('nav a').filter(a=>$(a.hash).getBoundingClientRect().top<=innerHeight*.38).pop()
-  if(scrollY+innerHeight>=document.documentElement.scrollHeight-4)current=$('nav a:last-child')
-  all('nav a').forEach(a=>a.classList.toggle('active',a===current))
-}
-addEventListener('scroll',highlight,{passive:true})
-highlight()
-const observer=new IntersectionObserver(entries=>{
-  for(const entry of entries)if(entry.isIntersecting){
-    if(!motion.matches)entry.target.animate([{transform:'translateY(45px)',opacity:0},{transform:'none',opacity:1}],{duration:800,easing:'ease-out'})
-    observer.unobserve(entry.target)
-  }
-})
-all('.reveal').forEach(el=>observer.observe(el))
+addEventListener('scroll',updateScroll,{passive:true})
+addEventListener('resize',updateScroll)
+updateScroll()
 
+function reveal(el,start,delay=0,duration=900){
+  el.animate([{opacity:0,...start},{opacity:1,transform:'none',clipPath:'inset(0)'}],{
+    duration, delay, easing:'cubic-bezier(.18,.8,.25,1)',fill:'backwards'
+  })
+}
+const entrances=new IntersectionObserver(entries=>{
+  for(const {isIntersecting,target:el} of entries){
+    if(!isIntersecting)continue
+    entrances.unobserve(el)
+    if(motion.matches)continue
+    if(el.matches('.frame')){
+      const start=el.classList.contains('medical')?{clipPath:'inset(48% 0)',transform:'scale(.93)'}:
+        el.classList.contains('beauty')?{clipPath:'inset(100% 0 0)',transform:'translateY(45px)'}:
+        {transform:'rotate(-24deg) scale(.6)'}
+      reveal(el,start,0,1200)
+      el.classList.add('lit')
+    }else if(el.matches('.cards a')){
+      reveal(el,{transform:'perspective(700px) rotateX(-40deg) translateY(60px)'},all('.cards a').indexOf(el)*95)
+    }else if(el.matches('article')){
+      reveal(el,{transform:'translateY(42px)'})
+      reveal(el.firstElementChild,{transform:'scale(2.2) rotate(12deg)'},150)
+    }else{
+      Array.from(el.children).forEach((child,i)=>{
+        const start=el.id==='links'?{transform:'scale(.78) translateY(24px)'}:
+          el.id==='about'?{transform:'translateX('+(i?'-':'')+'48px)'}:
+          {clipPath:'inset(0 0 100% 0)',transform:'translateY(28px)'}
+        reveal(child,start,i*110)
+      })
+    }
+  }
+},{threshold:.06})
+all('.cards a,.story .text,.frame,article,#about,#contact>div,aside').forEach(el=>entrances.observe(el))
+
+
+if($('canvas')){
 // A flowing bundle of gold strands follows the lower edge of the portrait.
 const canvas=$('canvas'), ctx=canvas.getContext('2d')
 let width,height,frame,last=0,visible=true
@@ -143,3 +121,5 @@ new IntersectionObserver(([e])=>{visible=e.isIntersecting;refresh()}).observe(ca
 motion.addEventListener('change',refresh)
 new ResizeObserver(size).observe(canvas)
 size()
+
+}
